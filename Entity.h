@@ -26,33 +26,28 @@ class Entity {
             m_id = id;
         }
 
+        /// @brief Returns this entity's id
+        /// @return the id
         int get_id() const { return m_id; };
 
-        #pragma region normal functions
-        //build a new component of type T into m_components
+        
+        /// @brief Construct a new component T
+        /// @tparam T type of the component
+        /// @return Pointer to the component, will be nullptr if adding the component failed
+        /// @deprecated use the other function which returns std::optional<T>
         template <class T>
-        T* add_component() {
-            
-            static_assert(T_IS_COMPONENT(T), "T must be a Component");
-            if (has_component<T>()) {
-                return nullptr;
-            }
+        T* add_component();
 
-            if (m_components.size() + 1 > MAX_COMPONENTS) {
-                return nullptr;
-            }
-            std::unique_ptr<T> comp = std::make_unique<T>(this);
-            comp->on_attach(*this);
-            T* ptr = comp.get();
-            m_components.push_back(std::move(comp));
-            return ptr;
-        }
+        /// @brief Construct a new component T
+        /// @tparam T type of the component
+        /// @return std::optional<T>
+        /// @note to check wheter the function succedeed, you can use .has_value() or compare it against std::nullopt
+        /// @note you can also get the value using the * operator
+        template <class T>
+        std::optional<T> add_component();
 
         //NOTE: this will invalidate the pointer (pointer will become nullptr) passed since this function moves it to the vector!
-        void add_component_unique_ptr(std::unique_ptr<Component> component) {
-            component->on_attach(*this);
-            m_components.push_back(std::move(component));
-        }
+        void add_component_unique_ptr(std::unique_ptr<Component> component);
 
         
 
@@ -198,3 +193,22 @@ class Entity {
         std::vector<std::string> m_lua_components;
         int m_id;
 };
+
+template <class T>
+inline T *Entity::add_component()
+{
+    
+    static_assert(T_IS_COMPONENT(T), "T must be a Component");
+    if (has_component<T>()) {
+        return nullptr;
+    }
+
+    if (m_components.size() + 1 > MAX_COMPONENTS) {
+        return nullptr;
+    }
+    std::unique_ptr<T> comp = std::make_unique<T>(this);
+    comp->on_attach(*this);
+    T* ptr = comp.get();
+    m_components.push_back(std::move(comp));
+    return ptr;
+}

@@ -29,6 +29,12 @@ void Entity::update(LuaManager &luamanager,EntityManager& entmanager)
     } 
 }
 
+void Entity::add_component_unique_ptr(std::unique_ptr<Component> component)
+{
+    component->on_attach(*this);
+    m_components.push_back(std::move(component));
+}
+
 void Entity::remove_component_name(const std::string &name)
 {
     m_components.erase(
