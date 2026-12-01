@@ -13,8 +13,7 @@
 #include <ranges>
 #define MAX_COMPONENTS 128
 #define T_IS_COMPONENT(T) std::is_base_of_v<Component,T>
-
-//TODO: use ranges for iterating over the component vector
+#include <optional>
 
 class LuaManager;
 class EntityManager;
@@ -122,7 +121,7 @@ class Entity {
         int m_id;
 };
 
-#pragma region Implmentations
+#pragma region Implementations
 template <class T>
 inline T *Entity::add_component()
 {
@@ -139,12 +138,12 @@ inline T *Entity::add_component()
     
     T* ptr = comp.get();
     m_components.push_back(std::move(comp));
-    comp->on_attach(*this);
+    ptr->on_attach(*this);
     return ptr;
 }
 
 template <class T>
-inline std::optional<T*> add_component() {
+inline std::optional<T*> Entity::add_component() {
     static_assert(T_IS_COMPONENT(T), "T must be a component");
     
     if (has_component<T>()) {
@@ -160,7 +159,7 @@ inline std::optional<T*> add_component() {
     
     T* ptr = comp.get();
     m_components.push_back(std::move(comp));
-    comp->on_attach(*this);
+    ptr->on_attach(*this);
     return ptr;
 
 };
@@ -180,7 +179,7 @@ inline void Entity::remove_component()
                 comp->on_deattach(*this);
             }
             return should_remove;
-        })
+        });
     
 }
 
@@ -193,6 +192,6 @@ inline bool Entity::has_component()
         [](const std::unique_ptr<Component>& comp){
             return dynamic_cast<T*>(comp.get()) != nullptr;
         }
-    )
-}
+    );
+};
 #pragma endregion

@@ -10,7 +10,7 @@ class EntityManager {
 
 
         EntityManager() {
-            //TODO: not do this
+            //TODO: not do this since it wastes memory
             m_entities.reserve(MAX_ENTITIES);
         }
         Entity* add_entity() {

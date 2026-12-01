@@ -11,9 +11,9 @@ void Entity::add_component_name(std::unordered_map<std::string, std::function<st
     std::unique_ptr<Component> comp = registry.at(name)();
 
     
-
+    Component* ptr = comp.get();
     add_component_unique_ptr(std::move(comp));
-    comp->on_attach(*this);
+    ptr->on_attach(*this);
 }
 
 bool Entity::has_component_name(const std::string &name)
