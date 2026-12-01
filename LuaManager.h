@@ -11,6 +11,7 @@
 #include <functional>
 #include <unordered_map>
 #include <memory>
+//TODO: make a registry manager class instead of storing registries here
 class Entity;
 class EntityManager;
 class LuaManager {
