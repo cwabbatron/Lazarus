@@ -12,8 +12,11 @@
 #include "EntityManager.h"
 
 #include "LuaMethodDefinitions.h"
-#define COMPONENT_REGISTER(NAME) m_component_registry[#NAME] = []{ return std::make_unique<NAME>(); };
 
+
+#define COMPONENT_REGISTER(NAME) registrymanager.set("m_component_registry",#NAME,[](){return std::make_unique<NAME>(); })
+
+#define COMPONENT_NAME_REGISTER(NAME) registrymanager.set("m_component_name_registry",#NAME,std::string("/home/arthur/projs/Lazarus/scripts/") + #NAME + ".luau")
 #pragma region Lua Execution
 
 void LuaManager::execute_string(const std::string &code, const std::string &chunkname)
@@ -54,8 +57,8 @@ void LuaManager::execute_file(const std::string &directory, const std::string &c
 }
 
 
-
-void LuaManager::execute_lua_update_on_entity(Entity &entity, const std::string &file,EntityManager& entitymanager)
+//TODO: make some of these references const
+void LuaManager::execute_lua_update_on_entity(Entity &entity, const std::string &file,EntityManager& entitymanager,RegistryManager& registrymanager)
 {
     define_globals(entitymanager);
 
@@ -81,19 +84,17 @@ void LuaManager::execute_lua_update_on_entity(Entity &entity, const std::string 
 
 
 
-   
-    //if DONT have the reference to the component stored, store it.
-    if (m_component_table_references.find(name) == m_component_table_references.end()) {
+   if (!registrymanager.has("m_component_table_references",name)) {
+        
         int ref = lua_ref(state,-2);
-        
-        m_component_table_references.emplace(name,ref);
-        
-    } 
-
-    attach_methods_to_self(name,entity);
-
-    int reference_index = m_component_table_references.at(name);
+            
+        registrymanager.set<int>("m_component_table_references",name,ref);
+   }
     
+
+    attach_methods_to_self(name,entity,registrymanager);
+
+    int reference_index = registrymanager.get<int>("m_component_table_references",name).value();
     int reference_type = lua_getref(state,reference_index);
 
     if (reference_type == LUA_TNIL) {
@@ -158,23 +159,25 @@ void LuaManager::define_essential_globals()
     lua_setglobal(state,"print");
 }
 
-void LuaManager::fill_registry()
+void LuaManager::fill_registry(RegistryManager& registrymanager)
 {
     COMPONENT_REGISTER(NameComponent);
     COMPONENT_REGISTER(TestComponentTwo);
 
-    add_to_component_name_registry("SecondaryComponent");
-
+    //add_to_component_name_registry("SecondaryComponent");
+    //registrymanager.set("m_component_name_registry","SecondaryComponent","/home/arthur/projs/Lazarus/scripts/SecondaryComponent.luau");
+    COMPONENT_NAME_REGISTER(SecondaryComponent);
+    
 }
 
 #pragma endregion
 
 #pragma region Method attachment and entity conversion
 
-void LuaManager::attach_methods_to_self(const std::string& name,Entity& entity)
+void LuaManager::attach_methods_to_self(const std::string& name,Entity& entity,RegistryManager& manager)
 {
-   int ref_index = m_component_table_references.at(name);
    
+   int ref_index = manager.get<int>("m_component_table_references",name).value();
    int returntype = lua_getref(state,ref_index); // [comp]
 
    if (returntype == LUA_TNIL || returntype == LUA_REFNIL) {
@@ -253,21 +256,5 @@ void LuaManager::convert_entity_to_table(Entity &entity)
 #pragma endregion
 
 #pragma region other functions
-std::function<std::unique_ptr<Component>()> LuaManager::get_component_from_registry(const std::string &component_name)
-{
-    
-    return m_component_registry.at(component_name);
-}
 
-std::string LuaManager::get_file_from_name_registry(const std::string &name)
-{
-    try {
-        return m_component_name_registry.at(name);
-    } catch (const std::out_of_range& error) {
-        std::cout << "Error in get file from name in registry, error: " << error.what();
-
-        return "";
-    }
-    
-}
 #pragma endregion
