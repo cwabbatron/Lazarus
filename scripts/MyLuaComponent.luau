@@ -7,9 +7,10 @@ component = {
         
 
         
-            
+        --add an entity using the entitymanager  
         local entity = EntityManager.add_entity()
-            
+        
+        --our table is saved so we can store values in it
         self.id = entity.get_id()
         
         entity.add_component_cpp("NameComponent")
